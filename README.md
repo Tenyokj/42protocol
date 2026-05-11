@@ -9,7 +9,7 @@
 
 
 <p align="center">
-  <img src="./docs/assets/logo.png" alt="Vestige logo" width="160" />
+  <img src="./docs/assets/logo.png" alt="Vestige logo" width="460" />
 </p>
 
 <h1 align="center">Vestige</h1>
