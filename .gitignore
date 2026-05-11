@@ -32,6 +32,4 @@ types/
 *.tsbuildinfo
 
 # other code
-erc734-735/
-
 deployments/

@@ -1,4 +1,4 @@
-**Auctoris Compiler Versions**
+**Vertige Compiler Versions**
 
 The Auctoris Licensing Authority repository uses a single Solidity compiler version for all contracts:
 

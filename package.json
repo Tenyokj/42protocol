@@ -1,18 +1,15 @@
 {
-  "name": "auctoris-licensing-authority",
+  "name": "vestige",
   "version": "1.0.0",
-  "description": "Auctoris Licensing Authority: upgradeable on-chain license registry and ERC-1155 access key protocol.",
+  "description": "Vestige: immutable Ethereum inheritance protocol for ETH and ERC20 assets.",
   "type": "module",
   "scripts": {
     "test": "hardhat test",
     "compile": "hardhat compile",
     "coverage": "hardhat test --coverage",
-    "deploy:protocol": "hardhat run scripts/deploy/deploy-license-protocol.ts",
-    "deploy:protocol:upgradeable": "hardhat run scripts/deploy/deploy-license-protocol.ts",
-    "deploy:localhost": "hardhat run --network localhost scripts/deploy/deploy-license-protocol.ts",
-    "deploy:sepolia": "hardhat run --network sepolia scripts/deploy/deploy-license-protocol.ts",
-    "ops:transfer-safe:sepolia": "hardhat run --network sepolia scripts/ops/transfer-proxy-admin-to-safe.ts",
-    "ops:upgrade:sepolia": "hardhat run --network sepolia scripts/ops/upgrade-proxy.ts"
+    "deploy": "hardhat run scripts/deploy.ts",
+    "deploy:localhost": "hardhat run --network localhost scripts/deploy.ts",
+    "deploy:sepolia": "hardhat run --network sepolia scripts/deploy.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "^4.0.3",

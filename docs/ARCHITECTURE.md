@@ -1,130 +1,176 @@
-# Auctoris Architecture
+# Vestige Architecture
 
 ## Overview
 
-**Auctoris Licensing Authority** is an upgradeable on-chain licensing protocol where licenses are represented as ERC-1155 access keys and commercial policy is enforced by a registry.
+Vestige is an immutable inheritance protocol for Ethereum-native assets and ERC20 tokens. The system is intentionally compact: one core vault contract, deterministic state transitions, explicit accounting, and bounded claim execution.
 
-The protocol is intentionally compact:
+The current implementation is centered on:
 
-```text
-[ LicenseRegistryUpgradeable ]  <- source of truth for assets, terms, purchases, validity
-        |
-        v
-[ LicenseTokenUpgradeable ]     <- ERC-1155 balances and transfer enforcement
+- `contracts/InheritanceVault.sol`
 
-[ LicenseChecker ]              <- read-only helper for third-party integrations
-```
+This architecture favors auditability and operational predictability over feature breadth.
 
-## Core contract responsibilities
+## System Model
 
-### `LicenseRegistryUpgradeable`
+Vestige models inheritance as a vault lifecycle attached to a wallet owner. Each owner may maintain a single vault at any moment. The vault holds configuration, liveness metadata, and escrow balances.
 
-The registry is the main protocol contract.
+Core storage surfaces:
 
-It is responsible for:
+- `vaults`
+  Stores vault ownership, heir, inactivity and grace windows, latest check-in, and claim activation status.
+- `ethBalances`
+  Tracks ETH escrowed for each owner.
+- `tokenBalances`
+  Tracks ERC20 escrowed for each owner and token.
+- `activeTokenCounts`
+  Tracks how many ERC20 contracts still have non-zero balances for each owner.
+- tracked token metadata
+  Supports frontend discovery and historical vault lifecycle bookkeeping without being part of critical claim execution.
 
-1. Creating assets
-2. Creating and updating license types
-3. Mapping `(assetId, licenseTypeId)` to `tokenId`
-4. Selling licenses for ETH or ERC20
-5. Executing creator-signed EIP-712 orders
-6. Tracking expiration timestamps
-7. Revoking licenses
-8. Serving metadata and royalty quotes
-9. Acting as the policy engine for token transfers
+## Vault Model
 
-In practice, this is the contract that defines whether a license is valid.
+Each vault contains:
 
-### `LicenseTokenUpgradeable`
+- owner
+- heir
+- inactivity period
+- grace period
+- last check-in timestamp
+- existence flag
+- inheritance activation flag
 
-This is the ERC-1155 balance layer.
+The contract allows only one vault per owner at a time. A vault may be disabled and recreated once it is empty.
 
-It is intentionally thin and does not own the business rules.
+## Finite State Machine
 
-It is responsible for:
+Vestige uses a four-state vault lifecycle:
 
-1. Minting and burning balances when instructed by the registry
-2. Returning metadata through the registry
-3. Returning EIP-2981 royalty quotes through the registry
-4. Blocking transfers when the registry marks a license type as non-transferable
-5. Syncing expiration ownership on transfer
+1. `Active`
+   `block.timestamp <= lastCheckIn + inactivityPeriod`
+2. `GracePeriod`
+   `block.timestamp > lastCheckIn + inactivityPeriod`
+   and
+   `block.timestamp <= lastCheckIn + inactivityPeriod + gracePeriod`
+3. `Claimable`
+   `block.timestamp > lastCheckIn + inactivityPeriod + gracePeriod`
+   and inheritance has not yet been activated
+4. `Claimed`
+   The heir has activated inheritance. ETH may already be claimed and ERC20 balances may remain until they are drained token-by-token.
 
-This means the token contract is not the source of truth for commercial rules.
+This model keeps frontend state derivation straightforward and lets the protocol expose a simple logical lifecycle without background jobs or scheduled execution.
 
-### `LicenseChecker`
+## ETH Accounting
 
-This is a small read-only helper contract.
+ETH is tracked in `ethBalances[owner]`.
 
-It forwards a limited subset of read methods:
+Funding paths:
 
-1. `getTokenId`
-2. `hasValidLicense`
-3. `getExpiration`
-4. `getLicenseState`
+- `depositETH()`
+- `depositETHFor(owner)`
+- `receive()`
 
-It exists for integrations that want a narrow verification surface.
+Owner withdrawals are allowed only while the vault is not claimable. Once inheritance is activated, ETH claims move exclusively through heir-side inheritance functions.
 
-## Storage model
+## ERC20 Accounting
 
-At a high level, the registry stores:
+ERC20 balances are tracked in `tokenBalances[owner][token]`.
 
-1. Assets
-2. License terms
-3. Token identifiers
-4. User expirations
-5. Signed-order replay protection
+Deposits use the actual amount received by the contract:
 
-The important mapping relationship is:
+1. record `balanceBefore`
+2. execute `safeTransferFrom`
+3. compute `receivedAmount = balanceAfter - balanceBefore`
+4. credit the vault with `receivedAmount`
 
-```text
-(assetId, licenseTypeId) -> tokenId
-(user, tokenId) -> expiration
-```
+This protects accounting against fee-on-transfer, reflection, and taxed token mechanics where the requested amount differs from the effective amount delivered.
 
-License validity is therefore computed from:
+## Why Granular Claims Exist
 
-1. Asset exists and is active
-2. License type exists and is active
-3. User holds the ERC-1155 token
-4. Expiration is zero or in the future
+Vestige intentionally does not implement “claim all ERC20 balances in one transaction.”
 
-## Upgrade model
+Reasons:
 
-Auctoris uses the **transparent proxy pattern**.
+- unbounded loops create gas-DoS risk
+- a vault with many tokens can become unclaimable if all claims are forced into one path
+- production inheritance flows must remain executable even with large or unusual token inventories
 
-Why:
+Instead:
 
-1. Upgrade logic is kept out of the implementation runtime bytecode
-2. `ProxyAdmin` isolates upgrade authority
-3. Production operations are easier to reason about than with inline UUPS logic
-4. The main registry stays below the EVM contract size limit more comfortably
+- ETH can be claimed directly
+- ERC20 balances are claimed one token at a time with `claimToken(owner, token, receiver)`
 
-## Trust boundaries
+This keeps each claim bounded and operationally predictable.
 
-### What the chain guarantees
+## Token Discovery Model
 
-The protocol itself guarantees:
+Tracked token lists exist for discovery, not execution.
 
-1. Deterministic token ids
-2. On-chain payment settlement
-3. On-chain expiration logic
-4. On-chain transfer restrictions
-5. On-chain revoke logic
-6. On-chain signed-order verification
+Vestige records token addresses in `_trackedTokens[owner]` for the current vault lifecycle so that frontends and indexers can present the asset surface. However, the protocol never depends on iterating this list during critical claim execution.
 
-### What remains off-chain
+When a vault is disabled:
 
-The protocol does not decide:
+- tracked tokens are cleared
+- the epoch counter increments
+- future deposits start a fresh lifecycle
 
-1. The legal wording of the license document
-2. The meaning of asset metadata
-3. How a platform chooses to consume access checks
-4. Whether an external platform caches results or checks in real time
+This keeps the accounting surface clean without reintroducing unbounded claim loops.
 
-## Recommended integration posture
+## Disable and Cleanup Model
 
-For serious partners, offer three layers:
+A vault can be removed only when:
 
-1. Direct contract integration for web3-native platforms
-2. A TypeScript SDK for easier client and backend adoption
-3. A hosted REST API for web2 platforms that do not want to speak ABI/RPC directly
+- `ethBalances[owner] == 0`
+- `activeTokenCounts[owner] == 0`
+
+This ensures cleanup is constant-time and does not require iterating over all tracked token addresses.
+
+Before inheritance activation:
+
+- only the owner may disable an empty vault
+
+After inheritance activation:
+
+- the owner or heir may perform cleanup once assets are fully drained
+
+## Pause Model
+
+Vestige includes a limited emergency pause.
+
+Purpose:
+
+- contain newly discovered operational issues
+- halt state-changing flows while an incident is assessed
+
+Non-purpose:
+
+- administrator access to user funds
+- asset migration
+- upgrade orchestration
+
+Pause is an operational safety control, not a custodial override.
+
+## Why Vestige Is Not Upgradeable
+
+Vestige is designed as an immutable protocol because inheritance systems depend on long-lived user expectations.
+
+Reasons to avoid upgradeability here:
+
+- successor rights should not depend on future admin decisions
+- escrow semantics should remain stable over multi-year horizons
+- auditability is improved when the deployed logic is fixed
+- governance and upgrade risk can become a protocol-level trust assumption
+
+Vestige chooses immutability and explicit versioning over a mutable proxy architecture.
+
+## Architectural Tradeoffs
+
+Intentional exclusions in the current version:
+
+- no NFT inheritance
+- no multiple heirs
+- no split ratios
+- no social recovery
+- no offchain secret storage
+- no guardian arbitration
+
+These exclusions reduce moving parts and keep the current system suitable for audit and deterministic operation.

@@ -1,287 +1,235 @@
-# Auctoris Licensing Authority
-
-![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green)
-![Node.js >=22](https://img.shields.io/badge/Node.js->=22-brightgreen)
-![Hardhat 3](https://img.shields.io/badge/Hardhat-3-yellow)
-![Solidity 0.8.28](https://img.shields.io/badge/Solidity-0.8.28-orange)
-![Coverage >98%](https://img.shields.io/badge/Coverage->98%25-success)
-![Architecture-Transparent Proxy](https://img.shields.io/badge/Architecture-Transparent%20Proxy-103A52)
-![Token Standard-ERC1155](https://img.shields.io/badge/Token-ERC1155-1A1D21)
-![Payments-ETH + ERC20](https://img.shields.io/badge/Payments-ETH%20%2B%20ERC20-0F766E)
-![Orders-EIP712](https://img.shields.io/badge/Orders-EIP712-7C3AED)
-![Royalties-EIP2981](https://img.shields.io/badge/Royalties-EIP2981-B89A5E)
-![Upgrade Admin-ProxyAdmin](https://img.shields.io/badge/Upgrade%20Admin-ProxyAdmin-334155)
-![Security-Multisig Ready](https://img.shields.io/badge/Security-Multisig%20Ready-0F172A)
-![Network-Sepolia Ready](https://img.shields.io/badge/Network-Sepolia%20Ready-2563EB)
-![Market-Creator Audio Assets](https://img.shields.io/badge/Market-Creator%20Audio%20Assets-8B5CF6)
-![Status-v1 Core Ready](https://img.shields.io/badge/Status-v1%20Core%20Ready-success)
-
 <p align="center">
-  <img src="./docs/assets/auctoris_logo.png" alt="Auctoris logo" width="580" />
+  <img src="https://img.shields.io/badge/Solidity-0.8.24%2B-363636?logo=solidity&logoColor=white" alt="Solidity 0.8.24+" />
+  <img src="https://img.shields.io/badge/Framework-Hardhat-F7DF1E?logo=hardhat&logoColor=000000" alt="Hardhat" />
+  <img src="https://img.shields.io/badge/Assets-ETH%20%2B%20ERC20-627EEA?logo=ethereum&logoColor=white" alt="ETH and ERC20" />
+  <img src="https://img.shields.io/badge/Architecture-Immutable-0F172A" alt="Immutable architecture" />
+  <img src="https://img.shields.io/badge/Coverage-99.56%25-16A34A" alt="Coverage 99.56%" />
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-blue" alt="GPL-3.0-only" />
 </p>
 
-**Auctoris Licensing Authority** is an upgradeable on-chain licensing stack for issuing, selling, validating, and revoking rights as ERC-1155 access keys.
 
-The protocol is generic at the smart-contract layer, but the **first market focus for Auctoris v1** is:
+<p align="center">
+  <img src="./docs/assets/logo.png" alt="Vestige logo" width="160" />
+</p>
 
-**commercial licensing for creator audio assets**
+<h1 align="center">Vestige</h1>
 
-That includes:
+<p align="center">
+  <strong>Your assets. Your legacy. Your heirs.</strong>
+</p>
+Vestige is an immutable Ethereum inheritance protocol designed for self-custodied assets. It gives users a structured way to define an heir, deposit ETH and ERC20 tokens, maintain liveness through periodic check-ins, and allow inheritance activation only after a configured inactivity window and grace period have both elapsed.
 
-1. Background tracks
-2. Podcast intro and outro packs
-3. Beat packs
-4. Sample packs
-5. Short-form commercial-use audio assets
+The repository is centered around a production-oriented vault model rather than a single smart contract in isolation. Vestige combines deterministic on-chain state transitions, bounded claim mechanics, explicit accounting, and audit-friendly documentation to support long-term asset continuity without custodians, administrators, or upgradeable control paths.
 
-The protocol is built around one clear idea:
+## Why Onchain Inheritance Matters
 
-1. A creator registers an asset.
-2. The creator defines one or more license types for that asset.
-3. Each license type maps to one ERC-1155 token id.
-4. A buyer purchases a license and receives the corresponding token.
-5. Any app, marketplace, gate, or backend can verify access on-chain with balance and expiration checks.
+Self-custody solves ownership, but it does not solve succession.
 
-This repository is structured for serious deployment, not just demos:
+When a wallet owner dies, disappears, loses access, or simply stops managing their keys, their assets can remain permanently stranded. Traditional finance has legal and institutional inheritance rails. Web3 does not. In a self-custodial environment, unplanned inactivity can turn capital into inaccessible state forever.
 
-1. Upgradeable transparent proxy architecture
-2. ETH and ERC20 payment support
-3. Off-chain signed order fills via EIP-712
-4. Batch purchase and batch revoke flows
-5. EIP-2981 royalty compatibility
-6. High test coverage
-7. Sepolia-ready deployment flow
+Vestige addresses that gap with a dead man switch inheritance protocol that operates entirely onchain:
 
-## Documentation
+- no bank or probate intermediary
+- no centralized service dependency
+- no offchain execution requirement for claims
+- no upgradeable admin path controlling user assets
 
-Project docs now live in [docs/README.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/README.md>).
+## How Vestige Solves It
 
-The most important ones are:
+Each user may create one inheritance vault. That vault stores:
 
-1. [docs/ARCHITECTURE.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/ARCHITECTURE.md>)
-2. [docs/PROTOCOL_FLOW.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/PROTOCOL_FLOW.md>)
-3. [docs/API.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/API.md>)
-4. [docs/MARKET_POSITIONING.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/MARKET_POSITIONING.md>)
-5. [docs/LICENSING_MODEL.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/LICENSING_MODEL.md>)
-6. [docs/ASSET_METADATA_SPEC.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/ASSET_METADATA_SPEC.md>)
-7. [docs/LICENSE_TERMS_MATRIX.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/LICENSE_TERMS_MATRIX.md>)
-8. [docs/BRAND_GUIDE.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/BRAND_GUIDE.md>)
-9. [docs/MULTISIG_RUNBOOK.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/MULTISIG_RUNBOOK.md>)
-10. [docs/SEPOLIA_DEPLOYMENT.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/SEPOLIA_DEPLOYMENT.md>)
-11. [docs/OPERATIONS.md](</Users/daniilvolkova/Desktop/hardhat3 copy/docs/OPERATIONS.md>)
+- an owner
+- a designated heir
+- an inactivity period
+- a grace period
+- the latest liveness timestamp
+- escrowed ETH balances
+- escrowed ERC20 balances
 
-## Brand
+The owner remains in control during the active lifecycle and can:
 
-The protocol identity in this repository is **Auctoris**.
+- deposit ETH
+- deposit ERC20 tokens
+- withdraw while the vault is not claimable
+- update the heir
+- update inactivity and grace windows
+- refresh liveness through `checkIn()`
 
-Use it like this:
+If the owner stops checking in:
 
-1. **Auctoris Licensing Authority**: the institutional name
-2. **Auctoris Protocol**: the protocol stack
-3. **Auctoris Registry**: the core on-chain registry layer
+1. the vault moves from `Active` to `GracePeriod`
+2. after grace expires, it becomes `Claimable`
+3. the heir activates inheritance
+4. ETH is claimed directly
+5. ERC20 balances are claimed token-by-token through bounded, granular claim calls
 
-The EIP-712 signing domain used for off-chain order signing is:
+## Core Features
 
-`Auctoris Licensing Authority`
+- Dead man switch vaults with explicit heir designation
+- ETH and ERC20 inheritance in the same protocol surface
+- Event-driven transaction journaling for indexing and monitoring
+- Deterministic inactivity and grace period state machine
+- Granular ERC20 claims that avoid unbounded token loops
+- Fee-on-transfer-aware ERC20 accounting
+- Immutable contract architecture with no upgrade path
+- Emergency pause controls limited to operational containment, not asset seizure
 
-## Architecture
+## Security Design Highlights
 
-```text
-[ LicenseRegistryUpgradeable ]  <- source of truth
-        |
-        v
-[ LicenseTokenUpgradeable ]     <- ERC-1155 license keys
+- No upgradeability: Vestige is designed as an immutable vault protocol.
+- No unbounded claim loops: ERC20 inheritance is claimed per token to avoid gas-DoS failure modes.
+- Reentrancy protection: withdrawal and claim paths are guarded with `ReentrancyGuard`.
+- Checks-effects-interactions discipline: balances and state are updated before external transfers.
+- Fee-on-transfer support: ERC20 deposits credit the actual received amount.
+- Frozen owner actions after claimability: once a vault becomes claimable, owner-side mutation paths are blocked.
+- O(1) empty-vault cleanup checks: active token counts avoid iterating through tracked token lists during disable flows.
 
-[ LicenseChecker ]              <- read helper for integrations
-```
+## Architecture Overview
 
-### Core contracts
+Vestige is currently implemented as a single immutable core contract:
 
-1. [contracts/core/LicenseRegistryUpgradeable.sol](/Users/daniilvolkova/Desktop/hardhat3%20copy/contracts/core/LicenseRegistryUpgradeable.sol)
-   The main business-logic contract for assets, license terms, payments, expirations, revocations, and signed orders.
-2. [contracts/core/LicenseTokenUpgradeable.sol](/Users/daniilvolkova/Desktop/hardhat3%20copy/contracts/core/LicenseTokenUpgradeable.sol)
-   The ERC-1155 token layer that stores license balances and enforces transfer policy by consulting the registry.
-3. [contracts/core/LicenseChecker.sol](/Users/daniilvolkova/Desktop/hardhat3%20copy/contracts/core/LicenseChecker.sol)
-   A narrow read-only helper for third-party integrations.
-4. [contracts/proxy/LicenseProtocolProxy.sol](/Users/daniilvolkova/Desktop/hardhat3%20copy/contracts/proxy/LicenseProtocolProxy.sol)
-   A thin transparent proxy wrapper that auto-creates a dedicated `ProxyAdmin`.
+- [`contracts/InheritanceVault.sol`](./contracts/InheritanceVault.sol)
 
-## Protocol flow
+Supporting repository components include:
 
-### Creator flow
+- Hardhat deployment flow in [`scripts/deploy.ts`](./scripts/deploy.ts)
+- protocol documentation in [`docs`](./docs)
+- test suite in [`test/InheritanceVault.test.ts`](./test/InheritanceVault.test.ts)
 
-1. Call `createAsset(metadataURI)`.
-2. Call `createLicenseType(assetId, price, paymentToken, duration, transferable, royaltyBps)`.
-3. Optionally update terms, metadata, or active flags.
-4. Sell directly on-chain or distribute signed off-chain orders.
+At a high level:
 
-### Buyer flow
+- `vaults` stores user vault configuration and lifecycle metadata
+- `ethBalances` tracks vault-scoped ETH
+- `tokenBalances` tracks vault-scoped ERC20 balances
+- `activeTokenCounts` allows constant-time checks for vault emptiness
+- tracked token metadata supports frontend discovery without being part of critical claim execution
 
-1. Buy directly with `buyLicense`.
-2. Buy in batch with `buyLicenses`.
-3. Fill a creator-signed order with `buyLicenseWithOrder`.
-4. Receive an ERC-1155 token representing the purchased license.
+## Vault Lifecycle
 
-### Verification flow
+Vestige uses a clear four-state lifecycle:
 
-Any integration can verify access by calling:
+1. `Active`
+   The owner is within the configured inactivity window.
+2. `GracePeriod`
+   The inactivity period has elapsed, but the grace period is still active.
+3. `Claimable`
+   Both inactivity and grace windows have elapsed. The heir may activate inheritance.
+4. `Claimed`
+   Inheritance has been activated by the heir. ETH may already be drained and ERC20 claims may continue token-by-token until balances are exhausted.
 
-1. `hasValidLicense(user, assetId, licenseTypeId)`
-2. `getLicenseState(user, assetId, licenseTypeId)`
-3. `LicenseChecker` if a smaller read surface is preferred
+## Example Flows
 
-The logic is effectively:
-
-```solidity
-balanceOf(user, tokenId) > 0 && (expiration == 0 || expiration > block.timestamp)
-```
-
-with additional checks that the asset and license type are still active.
-
-## EIP-2981 royalty compatibility
-
-`EIP-2981` is the marketplace royalty standard used by many NFT marketplaces.
-
-It does not enforce royalty payments on-chain by itself. Instead, it standardizes a read function:
+### Create a vault
 
 ```solidity
-royaltyInfo(tokenId, salePrice) -> (receiver, royaltyAmount)
+await inheritanceVault.createVault(
+  heirAddress,
+  180 days,
+  30 days
+);
 ```
 
-In Auctoris:
+### Check in to refresh liveness
 
-1. Royalty basis points are stored per license type in the registry
-2. The ERC-1155 token exposes `royaltyInfo`
-3. Marketplaces and secondary-sale integrations can query the token for royalty quotes
-
-That means your license keys are compatible with royalty-aware infrastructure without embedding royalty business logic into every transfer.
-
-## Repository layout
-
-```text
-contracts/
-  core/
-  interfaces/
-  mocks/
-  proxy/
-  utils/
-scripts/
-  deploy/
-test/
-deployments/
+```solidity
+await inheritanceVault.checkIn();
 ```
 
-## Local development
+### Deposit ETH
 
-### Install
-
-```bash
-npm install
+```solidity
+await inheritanceVault.depositETH({
+  value: parseEther("2")
+});
 ```
 
-### Compile
+### Deposit ERC20
+
+```solidity
+await token.approve(vaultAddress, amount);
+await inheritanceVault.depositToken(tokenAddress, amount);
+```
+
+### Activate inheritance and claim ETH
+
+```solidity
+await inheritanceVault.connect(heir).claimInheritance(ownerAddress);
+```
+
+### Claim a specific ERC20 balance
+
+```solidity
+await inheritanceVault
+  .connect(heir)
+  .claimToken(ownerAddress, tokenAddress, receiverAddress);
+```
+
+## Frontend and Indexing Notes
+
+Frontend clients should typically index:
+
+- `VaultCreated`
+- `HeirUpdated`
+- `InactivityPeriodUpdated`
+- `GracePeriodUpdated`
+- `CheckedIn`
+- `EthDeposited`
+- `EthWithdrawn`
+- `TokenDeposited`
+- `TokenWithdrawn`
+- `InheritanceActivated`
+- `InheritanceETHClaimed`
+- `InheritanceTokenClaimed`
+- `VaultDisabled`
+
+Recommended frontend reads include:
+
+- `getVaultDetails(owner)`
+- `getVaultState(owner)`
+- `getTrackedTokens(owner)`
+- `claimableAt(owner)`
+- `gracePeriodStartsAt(owner)`
+- `timeUntilClaimable(owner)`
+- `activeTokenCounts(owner)`
+
+## Security Notes
+
+Vestige is intentionally conservative in areas where inheritance systems are most fragile:
+
+- ERC20 claims are granular by design to keep gas bounded.
+- The protocol does not attempt to enumerate and transfer all tokens in one transaction.
+- Pausing exists for operational containment, not for asset confiscation or administrator withdrawal.
+- The contract does not support NFTs, social recovery, multiple heirs, or guardian arbitration in the current version.
+- Users remain responsible for choosing trustworthy heirs and operationally maintaining their check-in schedule.
+
+See [`docs/SECURITY.md`](./docs/SECURITY.md) for the full threat model and design rationale.
+
+## Deployment
+
+Local and network deployments are handled through Hardhat:
 
 ```bash
 npm run compile
-```
-
-### Test
-
-```bash
-npm test
-```
-
-### Coverage
-
-```bash
-npm run coverage
-```
-
-## Sepolia deployment
-
-### 1. Prepare environment
-
-Copy `.env.example` to `.env` and configure:
-
-```bash
-cp .env.example .env
-```
-
-Required variables:
-
-1. `SEPOLIA_RPC_URL`
-2. `DEPLOYER_KEY`
-
-Optional but recommended:
-
-1. `ETHERSCAN_API_KEY`
-
-### 2. Deploy
-
-```bash
+npm run deploy
+npm run deploy:localhost
 npm run deploy:sepolia
 ```
 
-The deploy script will:
+For full deployment and verification guidance, see [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
 
-1. Deploy the registry implementation
-2. Deploy the registry transparent proxy
-3. Deploy the token implementation
-4. Deploy the token transparent proxy
-5. Link the token to the registry
-6. Save a deployment manifest to `deployments/sepolia.json`
+## Roadmap
 
-### 3. Verify
+Potential future extensions for Vestige V2 and beyond:
 
-The deploy script prints ready-to-run verification commands after deployment.
+- NFT inheritance support
+- multiple heirs and proportional splits
+- guardian-assisted recovery layers
+- encrypted offchain instructions or messages
+- notification and reminder integrations
+- richer analytics and monitoring surfaces
 
-## Deployment manifest
-
-Each deployment writes a JSON manifest into `deployments/<network>.json`.
-
-The manifest includes:
-
-1. Protocol name
-2. Network and chain id
-3. Deployer address
-4. Implementation addresses
-5. Proxy addresses
-6. Proxy admin addresses
-7. Linking transaction hash
-
-This gives you a clean source of truth for operations, upgrades, and frontend integration.
-
-## Upgrade model
-
-This repository uses the transparent proxy pattern.
-
-Why this is the right production choice here:
-
-1. Upgrade authority is isolated in `ProxyAdmin`
-2. Implementation bytecode stays smaller and more deployable
-3. Registry and token logic remain focused on business behavior
-4. Upgrade permissions are easier to reason about operationally
-
-## Notes for production
-
-Before mainnet or public production rollout, you should still plan for:
-
-1. Multisig ownership of the proxy admins
-2. Operational monitoring for purchase and revoke flows
-3. Event indexing and frontend integration
-4. A clear metadata hosting policy
-5. A legal and commercial review of the license templates being sold
-
-## Commands
-
-```bash
-npm run compile
-npm test
-npm run coverage
-npm run deploy:protocol
-npm run deploy:sepolia
-```
+These are roadmap ideas only and are not part of the current immutable deployment surface.
 
 ## License
 
-This repository is released under `GPL-3.0-only`.
+Vestige is released under the `GPL-3.0-only` license. See individual source headers for SPDX declarations.
