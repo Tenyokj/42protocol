@@ -42,7 +42,14 @@ Display:
 
 ## Owner Flow: Deposit Assets
 
-### ETH deposit
+### Circle-native USDC deposit
+
+Primary Arc deployment flow:
+
+- approve Arc Testnet USDC at `0x3600000000000000000000000000000000000000`
+- call `depositToken(token, amount)`
+
+### Native-asset deposit
 
 Available paths:
 
@@ -91,7 +98,8 @@ Owners may withdraw only while the vault is not claimable.
 
 UI should:
 
-- show available ETH balance
+- show available USDC balance first
+- show any chain-native asset balance separately when used
 - show tracked token balances
 - explain that withdrawals are disabled once claimability begins
 
@@ -108,7 +116,8 @@ A heir-facing view should present:
 - current state
 - claimability countdown
 - tracked tokens
-- ETH balance
+- USDC balance
+- chain-native asset balance if used
 - whether inheritance has already been activated
 
 This allows the heir to understand whether:
@@ -122,15 +131,16 @@ This allows the heir to understand whether:
 
 When the vault becomes claimable, the heir may:
 
-- call `claimInheritance(owner)` to activate inheritance and claim ETH directly
-- call `claimETH(owner, receiver)` to direct ETH to another receiver
+- call `claimInheritance(owner)` to activate inheritance and claim the chain-native asset directly if present
+- call `claimETH(owner, receiver)` to direct the chain-native asset to another receiver
 - call `claimToken(owner, token, receiver)` for each ERC20 token
 
 ### UX note
 
 Frontends should explain that:
 
-- ETH can be claimed immediately
+- Circle-native USDC claims remain token-based and explicit
+- the chain-native asset can be claimed immediately if present
 - ERC20 claims are intentionally granular
 - multiple token claims may be needed to fully drain the vault
 
@@ -197,11 +207,11 @@ Recommended explanation:
 
 Meaning:
 
-- the receiver rejected ETH or could not accept the transfer
+- the receiver rejected the chain-native asset or could not accept the transfer
 
 Recommended explanation:
 
-"This receiver cannot accept ETH. Try claiming to another address with `claimETH(owner, receiver)`."
+"This receiver cannot accept the chain-native asset. Try claiming to another address with `claimETH(owner, receiver)`."
 
 ## Frontend Data Model
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Vestige is an immutable inheritance protocol for Ethereum-native assets and ERC20 tokens. The system is intentionally compact: one core vault contract, deterministic state transitions, explicit accounting, and bounded claim execution.
+Vestige is an immutable inheritance protocol currently profiled for Arc Testnet and Circle-native USDC-first asset flows. The system is intentionally compact: one core vault contract, deterministic state transitions, explicit accounting, and bounded claim execution.
 
 The current implementation is centered on:
 
@@ -19,7 +19,7 @@ Core storage surfaces:
 - `vaults`
   Stores vault ownership, heir, inactivity and grace windows, latest check-in, and claim activation status.
 - `ethBalances`
-  Tracks ETH escrowed for each owner.
+  Tracks the chain-native asset escrowed for each owner when the deployment uses it.
 - `tokenBalances`
   Tracks ERC20 escrowed for each owner and token.
 - `activeTokenCounts`
@@ -55,13 +55,15 @@ Vestige uses a four-state vault lifecycle:
    `block.timestamp > lastCheckIn + inactivityPeriod + gracePeriod`
    and inheritance has not yet been activated
 4. `Claimed`
-   The heir has activated inheritance. ETH may already be claimed and ERC20 balances may remain until they are drained token-by-token.
+   The heir has activated inheritance. The chain-native asset may already be claimed and ERC20 balances may remain until they are drained token-by-token.
 
 This model keeps frontend state derivation straightforward and lets the protocol expose a simple logical lifecycle without background jobs or scheduled execution.
 
-## ETH Accounting
+## Native Asset Accounting
 
-ETH is tracked in `ethBalances[owner]`.
+The chain-native asset is tracked in `ethBalances[owner]`.
+
+In the Arc Testnet deployment profile used by this repository, Circle-native USDC is the primary protocol asset and is expected to flow through `depositToken()` using Circle’s Arc Testnet USDC contract at `0x3600000000000000000000000000000000000000`. The `ethBalances` mapping remains part of the immutable EVM vault design for generic native-asset support.
 
 Funding paths:
 
@@ -69,7 +71,7 @@ Funding paths:
 - `depositETHFor(owner)`
 - `receive()`
 
-Owner withdrawals are allowed only while the vault is not claimable. Once inheritance is activated, ETH claims move exclusively through heir-side inheritance functions.
+Owner withdrawals are allowed only while the vault is not claimable. Once inheritance is activated, native-asset claims move exclusively through heir-side inheritance functions.
 
 ## ERC20 Accounting
 
@@ -96,7 +98,7 @@ Reasons:
 
 Instead:
 
-- ETH can be claimed directly
+- the chain-native asset can be claimed directly if present
 - ERC20 balances are claimed one token at a time with `claimToken(owner, token, receiver)`
 
 This keeps each claim bounded and operationally predictable.

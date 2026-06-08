@@ -1,6 +1,9 @@
 import hre from "hardhat";
 import { verifyContract } from "@nomicfoundation/hardhat-verify/verify";
 
+const ARC_TESTNET_CHAIN_ID = 5042002;
+const ARC_TESTNET_USDC = "0x3600000000000000000000000000000000000000";
+
 async function main(): Promise<void> {
   const connection = await hre.network.connect();
   const { ethers, networkName } = connection;
@@ -12,6 +15,10 @@ async function main(): Promise<void> {
   console.log(`Network: ${networkName}`);
   console.log(`Chain ID: ${chainId}`);
   console.log(`Deployer: ${deployer.address}`);
+  if (chainId === ARC_TESTNET_CHAIN_ID) {
+    console.log(`Primary Asset Profile: Arc|USDC`);
+    console.log(`Circle-native USDC: ${ARC_TESTNET_USDC}`);
+  }
 
   const vaultFactory = await ethers.getContractFactory("InheritanceVault", deployer);
   const vault = await vaultFactory.deploy();
@@ -35,12 +42,17 @@ async function main(): Promise<void> {
   const shouldVerify =
     networkName !== "hardhat" &&
     networkName !== "localhost" &&
+    networkName !== "arcTestnet" &&
     Boolean(process.env.ETHERSCAN_API_KEY);
 
   if (!shouldVerify) {
     console.log("");
     console.log("Verification skipped");
-    console.log("Reason: local network or ETHERSCAN_API_KEY not configured.");
+    if (networkName === "arcTestnet") {
+      console.log("Reason: Arc Testnet explorer verification is not configured in this repository.");
+    } else {
+      console.log("Reason: local network or ETHERSCAN_API_KEY not configured.");
+    }
     return;
   }
 

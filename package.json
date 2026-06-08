@@ -1,7 +1,7 @@
 {
   "name": "vestige",
   "version": "1.0.0",
-  "description": "Vestige: immutable Ethereum inheritance protocol for ETH and ERC20 assets.",
+  "description": "Vestige: Arc Testnet and Circle-native USDC-first inheritance protocol.",
   "type": "module",
   "scripts": {
     "test": "hardhat test",
@@ -9,7 +9,7 @@
     "coverage": "hardhat test --coverage",
     "deploy": "hardhat run scripts/deploy.ts",
     "deploy:localhost": "hardhat run --network localhost scripts/deploy.ts",
-    "deploy:sepolia": "hardhat run --network sepolia scripts/deploy.ts"
+    "deploy:arc": "hardhat run --network arcTestnet scripts/deploy.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "^4.0.3",

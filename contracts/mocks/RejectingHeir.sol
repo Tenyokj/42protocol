@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 interface IInheritanceVault {
     function claimInheritance(address owner) external;
-    function claimETH(address owner, address receiver) external;
+    function claimUSDC(address owner, address receiver) external;
     function claimToken(address owner, address token, address receiver) external;
 }
 
@@ -12,8 +12,8 @@ contract RejectingHeir {
         IInheritanceVault(vault).claimInheritance(owner);
     }
 
-    function claimETHTo(address vault, address owner, address receiver) external {
-        IInheritanceVault(vault).claimETH(owner, receiver);
+    function claimUSDCTo(address vault, address owner, address receiver) external {
+        IInheritanceVault(vault).claimUSDC(owner, receiver);
     }
 
     function claimTokenTo(address vault, address owner, address token, address receiver) external {

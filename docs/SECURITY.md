@@ -40,8 +40,8 @@ Vestige avoids this by design.
 
 Inheritance claims are split into:
 
-- `claimInheritance(owner)` for inheritance activation plus ETH claim
-- `claimETH(owner, receiver)` for explicit ETH payout
+- `claimInheritance(owner)` for inheritance activation plus native-asset claim
+- `claimETH(owner, receiver)` for explicit native-asset payout
 - `claimToken(owner, token, receiver)` for one ERC20 at a time
 
 This keeps execution bounded and prevents vaults from becoming unclaimable solely due to token count growth.
@@ -91,7 +91,7 @@ In addition, the contract follows checks-effects-interactions discipline:
 
 - validate conditions
 - update internal balances and flags
-- perform external token or ETH transfer
+- perform external token or native-asset transfer
 
 This reduces exposure to callback-based reentrancy patterns.
 
@@ -107,7 +107,7 @@ Owner-only flows:
 Heir-only flows:
 
 - inheritance activation
-- ETH claim
+- chain-native asset claim
 - ERC20 token claim
 - claimed-vault cleanup after balances are drained
 
@@ -159,13 +159,13 @@ This prevents post-expiry race conditions where the owner could mutate state aft
 
 ### Smart Contract Heirs
 
-An heir may be a smart contract or multisig. Direct ETH delivery to that address may fail if the recipient rejects ETH.
+An heir may be a smart contract or multisig. Direct native-asset delivery to that address may fail if the recipient rejects transfers.
 
 Vestige supports:
 
 - `claimETH(owner, receiver)`
 
-This allows the heir to redirect ETH to a compatible receiver while preserving authorization.
+This allows the heir to redirect the native asset to a compatible receiver while preserving authorization.
 
 ### Claimed but Not Fully Drained
 
@@ -176,13 +176,13 @@ This is intentional:
 - activation irreversibly transfers succession authority to the heir
 - token draining can continue over multiple bounded transactions
 
-### Third-Party ETH Funding
+### Third-Party Native-Asset Funding
 
 Vestige accepts explicit third-party vault funding via:
 
 - `depositETHFor(owner)`
 
-The bare `receive()` path only credits the sender’s own vault. This avoids ambiguity when ETH is sent by multisigs, routers, or unrelated external accounts.
+The bare `receive()` path only credits the sender’s own vault. This avoids ambiguity when the chain-native asset is sent by multisigs, routers, or unrelated external accounts.
 
 ### Malicious ERC20 Tokens
 
@@ -202,6 +202,6 @@ An external audit should pay particular attention to:
 - heir authorization boundaries
 - post-claim owner freeze conditions
 - cleanup invariants
-- ETH receiver behavior
+- native-asset receiver behavior
 - long-term timestamp assumptions
 - non-standard ERC20 compatibility boundaries

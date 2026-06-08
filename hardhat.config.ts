@@ -38,11 +38,11 @@ const networks: NonNullable<HardhatUserConfig["networks"]> = {
   },
 };
 
-if (process.env.SEPOLIA_RPC_URL) {
-  networks.sepolia = {
+if (process.env.ARC_TESTNET_RPC_URL) {
+  networks.arcTestnet = {
     type: "http",
-    url: process.env.SEPOLIA_RPC_URL,
-    chainId: 11155111,
+    url: process.env.ARC_TESTNET_RPC_URL,
+    chainId: 5042002,
     accounts: deployerKey ? [deployerKey] : [],
   };
 }

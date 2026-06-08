@@ -2,7 +2,7 @@
 
 ## Protocol Definition
 
-Vestige is a decentralized inheritance protocol for Ethereum-based assets. It defines a trust-minimized framework in which a wallet owner can escrow ETH and ERC20 balances, define a successor, and establish deterministic rules for when that successor may assume control over the escrowed assets.
+Vestige is a decentralized inheritance protocol currently targeted at Arc Testnet with Circle-native USDC as the primary asset profile. It defines a trust-minimized framework in which a wallet owner can escrow Circle-native USDC and other ERC20 balances, define a successor, and establish deterministic rules for when that successor may assume control over the escrowed assets.
 
 Vestige is a protocol, not merely a contract artifact. Its behavior is defined by:
 
@@ -29,7 +29,7 @@ The owner can:
 - create a vault
 - set the heir
 - configure inactivity and grace windows
-- deposit ETH and ERC20
+- deposit Circle-native USDC and other ERC20 assets
 - withdraw while the vault is not claimable
 - refresh liveness via `checkIn()`
 - disable an empty vault
@@ -46,7 +46,7 @@ The heir is the address designated by the owner to activate inheritance once the
 The heir can:
 
 - activate inheritance after inactivity and grace expiry
-- claim ETH
+- claim the chain-native asset if present
 - claim ERC20 balances one token at a time
 - clean up an empty claimed vault
 
@@ -62,7 +62,7 @@ External callers include wallets, relayers, contract wallets, multisigs, indexer
 
 They may:
 
-- fund a vault using `depositETHFor(owner)`
+- fund a vault using `depositETHFor(owner)` when the deployment uses the chain-native asset
 - observe protocol state
 - index events
 
@@ -89,7 +89,7 @@ The vault is now active and `lastCheckIn` is initialized to the creation timesta
 
 The owner or third parties may fund the vault with:
 
-- ETH
+- Circle-native USDC
 - ERC20 balances
 
 These balances remain associated with the vault owner inside protocol accounting.
@@ -130,7 +130,7 @@ Activation:
 
 ### Phase 7: Asset Draining and Cleanup
 
-ETH is claimed directly.
+The chain-native asset is claimed directly if present.
 ERC20 balances are claimed token-by-token.
 
 Once all tracked balances are zero:
@@ -144,7 +144,7 @@ Vestige is trust-minimized, but not assumption-free.
 
 Users still rely on:
 
-- Ethereum consensus and timestamp behavior
+- Arc Testnet consensus and timestamp behavior
 - correct heir selection by the owner
 - safe ERC20 behavior within the tolerated model
 - operational liveness discipline by the owner
@@ -161,7 +161,7 @@ Users do not need to trust:
 Vestige is designed around several invariants:
 
 1. A user may have at most one active vault at a time.
-2. ETH and ERC20 balances are tracked per vault owner.
+2. Native-asset and ERC20 balances are tracked per vault owner.
 3. Owner-side withdrawals and configuration changes are blocked once a vault becomes claimable.
 4. Inheritance activation is available only to the configured heir.
 5. ERC20 inheritance claims are bounded and token-specific.

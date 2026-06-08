@@ -13,6 +13,12 @@ The deployment flow is intentionally simple:
 3. print deployment metadata
 4. optionally verify on supported explorers if configuration is present
 
+The repository is currently profiled for Arc Testnet with Circle-native USDC as the primary asset address:
+
+- Arc Testnet chain ID: `5042002`
+- Arc Testnet RPC: `https://rpc.testnet.arc.network`
+- Circle-native USDC on Arc Testnet: `0x3600000000000000000000000000000000000000`
+
 ## Prerequisites
 
 - Node.js `>= 22.10`
@@ -27,17 +33,20 @@ Common variables used by the current repository:
   Private key used for testnet or mainnet deployment.
 - `LOCAL_RPC_URL`
   RPC endpoint for local Hardhat or local node execution.
-- `SEPOLIA_RPC_URL`
-  RPC endpoint for Sepolia deployment.
+- `ARC_TESTNET_RPC_URL`
+  RPC endpoint for Arc Testnet deployment.
+- `ARC_TESTNET_USDC_ADDRESS`
+  Circle-native USDC contract address used by frontend and ops tooling.
 - `ETHERSCAN_API_KEY`
-  Explorer verification key used by `hardhat-verify`.
+  Optional explorer verification key used only if a supported verifier is configured later.
 
 Example `.env` snippet:
 
 ```bash
 DEPLOYER_KEY=0xYOUR_PRIVATE_KEY
 LOCAL_RPC_URL=http://127.0.0.1:8545
-SEPOLIA_RPC_URL=https://sepolia.infura.io/v3/YOUR_KEY
+ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.network
+ARC_TESTNET_USDC_ADDRESS=0x3600000000000000000000000000000000000000
 ETHERSCAN_API_KEY=YOUR_ETHERSCAN_KEY
 ```
 
@@ -47,9 +56,9 @@ Current Hardhat configuration includes:
 
 - `hardhat`
 - `localhost`
-- `sepolia` when `SEPOLIA_RPC_URL` is configured
+- `arcTestnet` when `ARC_TESTNET_RPC_URL` is configured
 
-Mainnet deployment can be added by extending `hardhat.config.ts` with the same pattern used for Sepolia.
+Mainnet deployment can be added later with an Arc mainnet profile once Circle publishes or grants the required production network details for your environment.
 
 ## Deployment Commands
 
@@ -65,10 +74,10 @@ npm run deploy
 npm run deploy:localhost
 ```
 
-### Sepolia deployment
+### Arc Testnet deployment
 
 ```bash
-npm run deploy:sepolia
+npm run deploy:arc
 ```
 
 ## Deployment Script Behavior
@@ -90,13 +99,13 @@ Verification is attempted only when:
 
 ## Hardhat Deployment Walkthrough
 
-Typical sequence:
+Typical Arc Testnet sequence:
 
 ```bash
 npm install
 npm run compile
 npm test
-npm run deploy:sepolia
+npm run deploy:arc
 ```
 
 Expected console output includes:
@@ -112,15 +121,15 @@ Expected console output includes:
 
 ## Verification
 
-The deployment script attempts explorer verification using Hardhat’s verify task.
+The deployment script currently skips verification on Arc Testnet because this repository does not yet ship an Arc explorer verifier integration for Hardhat.
 
 Equivalent manual fallback:
 
 ```bash
-npx hardhat verify --network sepolia <DEPLOYED_ADDRESS>
+npx hardhat verify --network arcTestnet <DEPLOYED_ADDRESS>
 ```
 
-If the contract is already verified, the script treats that as a non-fatal condition and reports it cleanly.
+Use the manual command only after adding a supported Arc verification configuration.
 
 ## Post-Deployment Checklist
 
@@ -135,11 +144,12 @@ After deployment:
    - `MAX_GRACE_PERIOD`
 4. create a test vault on the target network
 5. test:
-   - ETH deposit
+   - Circle-native USDC deposit through `depositToken`
+   - optional native-asset deposit if your flow uses it
    - ERC20 deposit
    - check-in
    - claimability countdown
-6. verify explorer source if supported
+6. verify explorer source if supported in your environment
 7. record the address in protocol documentation and frontend configuration
 
 ## Operational Notes
@@ -148,3 +158,4 @@ After deployment:
 - Pause authority exists, so deployment ownership should be handled with the same care as other protocol admin keys.
 - For production environments, consider transferring ownership of the deployed contract to a secure multisig after deployment.
 - Frontend and monitoring infrastructure should be updated only after the deployment address is confirmed.
+- Circle’s docs for Arc Testnet note that the network uses Circle-native USDC as the primary application asset, but onchain transactions may still require the separate native gas token depending on your execution path.

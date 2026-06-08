@@ -47,9 +47,10 @@
 /**
  *     NOTICE
  *
- *     Vestige is an immutable Ethereum inheritance protocol developed to
+ *     Vestige is an immutable Arc-aligned inheritance protocol developed to
  *     preserve long-term asset continuity for self-custodied users. The
- *     protocol enables users to define heirs, escrow ETH and ERC20 assets,
+ *     protocol enables users to define heirs, escrow Circle-native USDC and
+ *     other ERC20 assets, optionally hold the chain-native asset, 
  *     maintain liveness through periodic check-ins, and activate inheritance
  *     through deterministic inactivity and grace period rules enforced by
  *     smart contracts on EVM-compatible blockchains.
@@ -80,7 +81,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 
 /**
  * @title InheritanceVault
- * @notice Dead man switch protocol for inheritable ETH and ERC20 assets.
+ * @notice Dead man switch protocol for inheritable native-asset and ERC20 balances, profiled for Arc Testnet and Circle-native USDC.
  * @dev Each address can maintain a single vault at a time. Assets are held in escrow
  * by this contract until withdrawn by the owner or claimed by the configured heir.
  * The contract intentionally uses granular ERC20 inheritance claims to avoid gas-DoS
@@ -152,10 +153,10 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     mapping(address => Vault) public vaults;
 
     /**
-     * @notice ETH balance escrowed for each vault owner.
-     * @dev Balance is separate from contract-wide ETH so each vault remains isolated in accounting.
+     * @notice Native USDC balance escrowed for each vault owner on Arc.
+     * @dev Balance is separate from contract-wide native USDC so each vault remains isolated in accounting.
      */
-    mapping(address => uint256) public ethBalances;
+    mapping(address => uint256) public nativeUSDCBalances;
 
     /**
      * @notice ERC20 balances escrowed for each vault owner and token.
@@ -266,10 +267,10 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     error AssetBalanceNotZero(address owner);
 
     /**
-     * @notice Reverts when a low-level ETH transfer fails.
-     * @dev Can happen when the receiver rejects ETH or exhausts gas in fallback logic.
+     * @notice Reverts when a low-level native USDC transfer fails.
+     * @dev Can happen when the receiver rejects native transfers or exhausts gas in fallback logic.
      */
-    error EthTransferFailed();
+    error NativeUSDCTransferFailed();
 
     /**
      * @notice Emitted when a new vault is created.
@@ -317,20 +318,20 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     event CheckedIn(address indexed owner, uint256 timestamp);
 
     /**
-     * @notice Emitted when ETH is deposited into a vault.
+     * @notice Emitted when native USDC is deposited into a vault.
      * @param owner Address of the credited vault owner.
-     * @param amount ETH amount deposited.
-     * @param newBalance Updated ETH balance of the vault.
+     * @param amount Native USDC amount deposited.
+     * @param newBalance Updated native USDC balance of the vault.
      */
-    event EthDeposited(address indexed owner, uint256 amount, uint256 newBalance);
+    event USDCDeposited(address indexed owner, uint256 amount, uint256 newBalance);
 
     /**
-     * @notice Emitted when ETH is withdrawn by the owner.
+     * @notice Emitted when native USDC is withdrawn by the owner.
      * @param owner Address of the vault owner.
-     * @param amount ETH amount withdrawn.
-     * @param newBalance Updated ETH balance of the vault.
+     * @param amount Native USDC amount withdrawn.
+     * @param newBalance Updated native USDC balance of the vault.
      */
-    event EthWithdrawn(address indexed owner, uint256 amount, uint256 newBalance);
+    event USDCWithdrawn(address indexed owner, uint256 amount, uint256 newBalance);
 
     /**
      * @notice Emitted when ERC20 tokens are deposited into a vault.
@@ -371,13 +372,13 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     event InheritanceActivated(address indexed owner, address indexed heir, uint256 timestamp);
 
     /**
-     * @notice Emitted when inherited ETH is claimed.
+     * @notice Emitted when inherited native USDC is claimed.
      * @param owner Address of the original vault owner.
      * @param heir Heir that initiated the claim.
-     * @param receiver Receiver of the ETH payout.
-     * @param amount ETH amount claimed.
+     * @param receiver Receiver of the native USDC payout.
+     * @param amount Native USDC amount claimed.
      */
-    event InheritanceETHClaimed(
+    event InheritanceUSDCClaimed(
         address indexed owner,
         address indexed heir,
         address indexed receiver,
@@ -535,28 +536,28 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     }
 
     /**
-     * @notice Deposits ETH into the caller's own vault.
+     * @notice Deposits native USDC into the caller's own Arc vault.
      * @dev This is the explicit function alternative to the `receive()` shortcut.
      */
-    function depositETH() external payable whenNotPaused {
-        _depositETHFor(msg.sender);
+    function depositUSDC() external payable whenNotPaused {
+        _depositUSDCFor(msg.sender);
     }
 
     /**
-     * @notice Deposits ETH into an existing vault owned by another address.
+     * @notice Deposits native USDC into an existing vault owned by another address.
      * @dev Useful for multisigs, relayers, and contract wallets that fund a beneficiary vault.
      * @param owner Vault owner to credit.
      */
-    function depositETHFor(address owner) external payable whenNotPaused {
-        _depositETHFor(owner);
+    function depositUSDCFor(address owner) external payable whenNotPaused {
+        _depositUSDCFor(owner);
     }
 
     /**
-     * @notice Withdraws ETH from the caller's vault.
+     * @notice Withdraws native USDC from the caller's vault.
      * @dev Disallowed once inheritance becomes claimable.
-     * @param amount Amount of ETH to withdraw.
+     * @param amount Amount of native USDC to withdraw.
      */
-    function withdrawETH(uint256 amount) external nonReentrant whenNotPaused {
+    function withdrawUSDC(uint256 amount) external nonReentrant whenNotPaused {
         Vault storage vault = _getExistingVault(msg.sender);
         _revertIfFrozen(vault, msg.sender);
 
@@ -564,17 +565,17 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
             revert ZeroAmount();
         }
 
-        uint256 balance = ethBalances[msg.sender];
+        uint256 balance = nativeUSDCBalances[msg.sender];
         if (amount > balance) {
             revert InsufficientBalance();
         }
 
         uint256 newBalance = balance - amount;
-        ethBalances[msg.sender] = newBalance;
+        nativeUSDCBalances[msg.sender] = newBalance;
 
-        _sendETH(msg.sender, amount);
+        _sendNativeUSDC(msg.sender, amount);
 
-        emit EthWithdrawn(msg.sender, amount, newBalance);
+        emit USDCWithdrawn(msg.sender, amount, newBalance);
     }
 
     /**
@@ -652,25 +653,25 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     }
 
     /**
-     * @notice Activates inheritance for a claimable vault and immediately transfers all claimable ETH to the heir.
+     * @notice Activates inheritance for a claimable vault and immediately transfers all claimable native USDC to the heir.
      * @dev ERC20 inheritance remains intentionally granular and must be claimed token-by-token via `claimToken`.
      * This avoids gas-DoS risks from unbounded token loops.
      * @param owner Vault owner whose inheritance is being claimed.
      */
     function claimInheritance(address owner) external nonReentrant whenNotPaused {
         _activateInheritance(owner);
-        _claimETH(owner, msg.sender);
+        _claimUSDC(owner, msg.sender);
     }
 
     /**
-     * @notice Claims ETH from a claimable or already-activated vault to a chosen receiver.
-     * @dev Useful when the heir is a smart contract or multisig that cannot safely receive ETH directly.
-     * @param owner Vault owner whose ETH is being claimed.
-     * @param receiver Receiver of the claimed ETH.
+     * @notice Claims native USDC from a claimable or already-activated vault to a chosen receiver.
+     * @dev Useful when the heir is a smart contract or multisig that cannot safely receive native USDC directly.
+     * @param owner Vault owner whose native USDC is being claimed.
+     * @param receiver Receiver of the claimed native USDC.
      */
-    function claimETH(address owner, address receiver) external nonReentrant whenNotPaused {
+    function claimUSDC(address owner, address receiver) external nonReentrant whenNotPaused {
         _activateInheritance(owner);
-        _claimETH(owner, receiver);
+        _claimUSDC(owner, receiver);
     }
 
     /**
@@ -848,18 +849,18 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     }
 
     /**
-     * @notice Receives plain ETH transfers and credits the sender's own vault.
-     * @dev For third-party funding flows such as multisigs, routers, or relayers, use `depositETHFor(owner)`.
+     * @notice Receives plain native USDC transfers and credits the sender's own vault.
+     * @dev For third-party funding flows such as multisigs, routers, or relayers, use `depositUSDCFor(owner)`.
      */
     receive() external payable {
-        _depositETHFor(msg.sender);
+        _depositUSDCFor(msg.sender);
     }
 
     /**
-     * @dev Credits ETH to an existing vault after validating its lifecycle state.
+     * @dev Credits native USDC to an existing vault after validating its lifecycle state.
      * @param owner Vault owner to credit.
      */
-    function _depositETHFor(address owner) internal {
+    function _depositUSDCFor(address owner) internal {
         Vault storage vault = _getExistingVault(owner);
         _revertIfFrozen(vault, owner);
 
@@ -867,9 +868,9 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
             revert ZeroAmount();
         }
 
-        ethBalances[owner] += msg.value;
+        nativeUSDCBalances[owner] += msg.value;
 
-        emit EthDeposited(owner, msg.value, ethBalances[owner]);
+        emit USDCDeposited(owner, msg.value, nativeUSDCBalances[owner]);
     }
 
     /**
@@ -896,24 +897,24 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     }
 
     /**
-     * @dev Transfers the entire tracked ETH balance of a vault to a receiver.
-     * @param owner Vault owner whose ETH balance is being claimed.
-     * @param receiver Receiver of the ETH payout.
+     * @dev Transfers the entire tracked native USDC balance of a vault to a receiver.
+     * @param owner Vault owner whose native USDC balance is being claimed.
+     * @param receiver Receiver of the native USDC payout.
      */
-    function _claimETH(address owner, address receiver) internal {
+    function _claimUSDC(address owner, address receiver) internal {
         if (receiver == address(0)) {
             revert InvalidReceiver();
         }
 
-        uint256 amount = ethBalances[owner];
+        uint256 amount = nativeUSDCBalances[owner];
         if (amount == 0) {
             revert InsufficientBalance();
         }
 
-        ethBalances[owner] = 0;
-        _sendETH(receiver, amount);
+        nativeUSDCBalances[owner] = 0;
+        _sendNativeUSDC(receiver, amount);
 
-        emit InheritanceETHClaimed(owner, msg.sender, receiver, amount);
+        emit InheritanceUSDCClaimed(owner, msg.sender, receiver, amount);
     }
 
     /**
@@ -923,7 +924,7 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
      * @param vault Storage pointer to the vault being removed.
      */
     function _disableVault(address owner, address caller, Vault storage vault) internal {
-        if (ethBalances[owner] != 0 || activeTokenCounts[owner] != 0) {
+        if (nativeUSDCBalances[owner] != 0 || activeTokenCounts[owner] != 0) {
             revert AssetBalanceNotZero(owner);
         }
 
@@ -1025,14 +1026,14 @@ contract InheritanceVault is Ownable, Pausable, ReentrancyGuard {
     }
 
     /**
-     * @dev Sends ETH using a low-level call and bubbles a dedicated custom error on failure.
-     * @param receiver Receiver of the ETH transfer.
-     * @param amount ETH amount to send.
+     * @dev Sends native USDC using a low-level call and bubbles a dedicated custom error on failure.
+     * @param receiver Receiver of the native USDC transfer.
+     * @param amount Native USDC amount to send.
      */
-    function _sendETH(address receiver, uint256 amount) internal {
+    function _sendNativeUSDC(address receiver, uint256 amount) internal {
         (bool success, ) = payable(receiver).call{value: amount}("");
         if (!success) {
-            revert EthTransferFailed();
+            revert NativeUSDCTransferFailed();
         }
     }
 
