@@ -146,12 +146,12 @@ That separation makes the repo easier to reason about, easier to test, and less 
 
 Detailed documentation:
 
-- [Architecture](/Users/daniilvolkova/Desktop/hardhat3_main/docs/ARCHITECTURE.md)
-- [Contracts](/Users/daniilvolkova/Desktop/hardhat3_main/docs/CONTRACTS.md)
-- [Deployment](/Users/daniilvolkova/Desktop/hardhat3_main/docs/DEPLOYMENT.md)
-- [Security](/Users/daniilvolkova/Desktop/hardhat3_main/docs/SECURITY.md)
-- [Testing](/Users/daniilvolkova/Desktop/hardhat3_main/docs/TESTING.md)
-- [Protocol Notes](/Users/daniilvolkova/Desktop/hardhat3_main/docs/PROTOCOL.md)
+- [Architecture](https://github.com/Tenyokj/42protocol/blob/main/docs/ARCHITECTURE.md)
+- [Contracts](https://github.com/Tenyokj/42protocol/blob/main/docs/CONTRACTS.md)
+- [Deployment](https://github.com/Tenyokj/42protocol/blob/main/docs/DEPLOYMENT.md)
+- [Security](https://github.com/Tenyokj/42protocol/blob/main/docs/SECURITY.md)
+- [Testing](https://github.com/Tenyokj/42protocol/blob/main/docs/TESTING.md)
+- [Protocol Notes](https://github.com/Tenyokj/42protocol/blob/main/docs/PROTOCOL.md)
 
 ## Repository Layout
 
@@ -252,13 +252,13 @@ Base Sepolia verification command:
 npm run verify:base-sepolia -- <contract-address> <constructor-args...>
 ```
 
-See the full guide in [docs/DEPLOYMENT.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/DEPLOYMENT.md).
+See the full guide in [docs/DEPLOYMENT.md](https://github.com/Tenyokj/42protocol/blob/main/docs/DEPLOYMENT.md).
 
 ## Documentation Map
 
-- [docs/ARCHITECTURE.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/ARCHITECTURE.md)
-- [docs/CONTRACTS.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/CONTRACTS.md)
-- [docs/DEPLOYMENT.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/DEPLOYMENT.md)
-- [docs/PROTOCOL.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/PROTOCOL.md)
-- [docs/SECURITY.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/SECURITY.md)
-- [docs/TESTING.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/TESTING.md)
+- [docs/ARCHITECTURE.md](https://github.com/Tenyokj/42protocol/blob/main/docs/ARCHITECTURE.md)
+- [docs/CONTRACTS.md](https://github.com/Tenyokj/42protocol/blob/main/docs/CONTRACTS.md)
+- [docs/DEPLOYMENT.md](https://github.com/Tenyokj/42protocol/blob/main/docs/DEPLOYMENT.md)
+- [docs/PROTOCOL.md](https://github.com/Tenyokj/42protocol/blob/main/docs/PROTOCOL.md)
+- [docs/SECURITY.md](https://github.com/Tenyokj/42protocol/blob/main/docs/SECURITY.md)
+- [docs/TESTING.md](https://github.com/Tenyokj/42protocol/blob/main/docs/TESTING.md)

@@ -132,7 +132,7 @@ npm run deploy:base-sepolia
 
 The deploy script is:
 
-- [scripts/deploy.ts](/Users/daniilvolkova/Desktop/hardhat3_main/scripts/deploy.ts)
+- [scripts/deploy.ts](https://github.com/Tenyokj/42protocol/blob/main/scripts/deploy.ts)
 
 ## Expected Deployment Order
 

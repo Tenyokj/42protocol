@@ -38,14 +38,14 @@ That gives strong confidence for a Base Sepolia deployment.
 
 ## Test Files
 
-- [test/DeepThought.test.ts](/Users/daniilvolkova/Desktop/hardhat3_main/test/DeepThought.test.ts)
-- [test/MetadataRenderer.test.ts](/Users/daniilvolkova/Desktop/hardhat3_main/test/MetadataRenderer.test.ts)
-- [test/SVGRenderer.test.ts](/Users/daniilvolkova/Desktop/hardhat3_main/test/SVGRenderer.test.ts)
+- [test/DeepThought.test.ts](https://github.com/Tenyokj/42protocol/blob/main/test/DeepThought.test.ts)
+- [test/MetadataRenderer.test.ts](https://github.com/Tenyokj/42protocol/blob/main/test/MetadataRenderer.test.ts)
+- [test/SVGRenderer.test.ts](https://github.com/Tenyokj/42protocol/blob/main/test/SVGRenderer.test.ts)
 
 Helper contracts used by tests:
 
-- [contracts/mocks/MockSVGRenderer.sol](/Users/daniilvolkova/Desktop/hardhat3_main/contracts/mocks/MockSVGRenderer.sol)
-- [contracts/mocks/DeepThoughtHarness.sol](/Users/daniilvolkova/Desktop/hardhat3_main/contracts/mocks/DeepThoughtHarness.sol)
+- [contracts/mocks/MockSVGRenderer.sol](https://github.com/Tenyokj/42protocol/blob/main/contracts/mocks/MockSVGRenderer.sol)
+- [contracts/mocks/DeepThoughtHarness.sol](https://github.com/Tenyokj/42protocol/blob/main/contracts/mocks/DeepThoughtHarness.sol)
 
 ## What Is Covered
 
