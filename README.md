@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/badge/License-TBD-lightgrey)](#)
 
 <p align="center">
-  <img src="docs/assets/42-logo.png" alt="42 Protocol Logo" width="700" />
+  <img src="docs/assets/42-logo.png" alt="42 Protocol Logo" width="500" />
 </p>
 
 Ask Deep Thought any question for `0.042 ETH`.
