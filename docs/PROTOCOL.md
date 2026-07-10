@@ -1,200 +1,125 @@
-# Vestige Protocol
+# Protocol Notes
 
-## Protocol Definition
+## Table Of Contents
 
-Vestige is a decentralized inheritance protocol currently targeted at Arc Testnet with Circle-native USDC as the primary asset profile. It defines a trust-minimized framework in which a wallet owner can escrow Circle-native USDC and other ERC20 balances, define a successor, and establish deterministic rules for when that successor may assume control over the escrowed assets.
+1. [Core Idea](#core-idea)
+2. [Question Pricing](#question-pricing)
+3. [Answer Philosophy](#answer-philosophy)
+4. [Rarity Model](#rarity-model)
+5. [Free Question Mechanic](#free-question-mechanic)
+6. [NFT Philosophy](#nft-philosophy)
+7. [Why The Project Works Conceptually](#why-the-project-works-conceptually)
+8. [Future Extensions](#future-extensions)
 
-Vestige is a protocol, not merely a contract artifact. Its behavior is defined by:
+## Core Idea
 
-- the vault lifecycle
-- the actor model
-- the balance accounting model
-- the claim activation rules
-- the operational assumptions around liveness and succession
+42 Protocol turns a single joke into a repeatable onchain ritual.
 
-## Protocol Goal
+The user experience is intentionally simple:
 
-Vestige exists to preserve asset continuity in self-custody environments.
+- ask any question
+- pay `0.042 ETH`
+- receive an answer
+- receive an NFT
 
-Its goal is not to approximate legal probate. Its goal is to provide a transparent and enforceable onchain succession path when the original owner no longer demonstrates liveness within a pre-committed window.
+That simplicity is a strength, not a limitation.
 
-## Actor Model
+## Question Pricing
 
-### Owner
+The price is fixed at `0.042 ETH`.
 
-The owner is the address that creates and manages a vault.
+Why that matters:
 
-The owner can:
+- it is memorable
+- it directly reinforces the theme
+- it makes the interaction feel ceremonial
 
-- create a vault
-- set the heir
-- configure inactivity and grace windows
-- deposit Circle-native USDC and other ERC20 assets
-- withdraw while the vault is not claimable
-- refresh liveness via `checkIn()`
-- disable an empty vault
+The protocol is not trying to be a generic Q&A system. It is trying to be a themed onchain experience with a strong identity.
 
-The owner cannot:
+## Answer Philosophy
 
-- mutate the vault once it becomes claimable
-- reclaim control after inheritance activation
+The protocol does not aim for semantic truth.
 
-### Heir
+It aims for:
 
-The heir is the address designated by the owner to activate inheritance once the claim conditions are satisfied.
+- thematic coherence
+- rarity
+- surprise
+- collectibility
 
-The heir can:
+The point is not whether Deep Thought “really answers” the question.
 
-- activate inheritance after inactivity and grace expiry
-- claim the chain-native asset if present
-- claim ERC20 balances one token at a time
-- clean up an empty claimed vault
+The point is that the question becomes a collectible artifact inside a fictional frame.
 
-The heir cannot:
+## Rarity Model
 
-- claim before the vault is claimable
-- mutate owner configuration
-- bypass tracked balance accounting
+The current answer system supports a common answer and several rarer branches.
 
-### External Callers
+Conceptually:
 
-External callers include wallets, relayers, contract wallets, multisigs, indexers, and frontend operators.
+- `42` is the baseline
+- other answers are interruptions in the expected pattern
+- `The Question` is the special jackpot state
 
-They may:
+This is powerful because the user usually expects one thing and occasionally gets something much stranger.
 
-- fund a vault using `depositETHFor(owner)` when the deployment uses the chain-native asset
-- observe protocol state
-- index events
+## Free Question Mechanic
 
-They may not:
+The protocol already includes a lightweight progression mechanic:
 
-- claim inheritance unless they are the configured heir
-- disable another user’s vault without authorization
+- when the answer is `The Question`
+- the user gets one free future ask
 
-## Inheritance Lifecycle
+That means the rarest answer is:
 
-Vestige models inheritance as a deterministic liveness lifecycle.
+- visual
+- mechanical
+- memorable
 
-### Phase 1: Vault Initialization
+This is a very strong design choice because it makes rarity matter beyond aesthetics.
 
-The owner creates a vault with:
+## NFT Philosophy
 
-- heir
-- inactivity period
-- grace period
+The NFT is not an add-on.
 
-The vault is now active and `lastCheckIn` is initialized to the creation timestamp.
+It is the artifact produced by the ritual.
 
-### Phase 2: Funding
+The NFT captures:
 
-The owner or third parties may fund the vault with:
+- the original question
+- the answer
+- the chain context
+- the deterministic seed
+- the visual mood
 
-- Circle-native USDC
-- ERC20 balances
+This is what makes the protocol feel like a museum of questions rather than just a mint button.
 
-These balances remain associated with the vault owner inside protocol accounting.
+## Why The Project Works Conceptually
 
-### Phase 3: Liveness Maintenance
+The strongest part of 42 Protocol is that the concept is instantly explainable.
 
-The owner periodically calls `checkIn()`.
+People understand it quickly:
 
-This refreshes `lastCheckIn` and resets the inactivity countdown.
+- ask Deep Thought a question
+- usually get `42`
+- sometimes get something rare
+- receive an NFT
 
-### Phase 4: Grace Entry
+Projects that are easy to explain often have a much better chance of being remembered, shared, and revisited.
 
-If the inactivity period expires without a new check-in, the vault enters `GracePeriod`.
+## Future Extensions
 
-At this stage:
+Good future expansions would keep the same core identity:
 
-- the heir still cannot claim
-- the owner can still recover liveness by checking in
+- achievements
+- museum / gallery frontend
+- seasonal rarity events
+- special visual themes
+- guided collections
+- profile pages for askers
 
-### Phase 5: Claimability
+Bad expansions would blur the concept into a generic NFT app.
 
-If the grace period also expires, the vault becomes `Claimable`.
+The best rule for future versions is:
 
-At this point:
-
-- owner-side mutation paths freeze
-- the heir can activate inheritance
-
-### Phase 6: Inheritance Activation
-
-The heir calls a claim function.
-
-Activation:
-
-- marks the vault as claimed
-- prevents the owner from regaining control
-- moves the system into post-activation payout flows
-
-### Phase 7: Asset Draining and Cleanup
-
-The chain-native asset is claimed directly if present.
-ERC20 balances are claimed token-by-token.
-
-Once all tracked balances are zero:
-
-- the vault may be disabled
-- the owner may later create a fresh vault lifecycle
-
-## Trust Assumptions
-
-Vestige is trust-minimized, but not assumption-free.
-
-Users still rely on:
-
-- Arc Testnet consensus and timestamp behavior
-- correct heir selection by the owner
-- safe ERC20 behavior within the tolerated model
-- operational liveness discipline by the owner
-
-Users do not need to trust:
-
-- a custodian
-- a bank
-- an administrator to release funds
-- an offchain scheduler to execute claims
-
-## Core Protocol Invariants
-
-Vestige is designed around several invariants:
-
-1. A user may have at most one active vault at a time.
-2. Native-asset and ERC20 balances are tracked per vault owner.
-3. Owner-side withdrawals and configuration changes are blocked once a vault becomes claimable.
-4. Inheritance activation is available only to the configured heir.
-5. ERC20 inheritance claims are bounded and token-specific.
-6. Vault cleanup is allowed only when tracked balances are empty.
-7. Claim execution does not depend on iterating an unbounded token list.
-
-## Protocol Surface
-
-Important user-facing surfaces:
-
-- `createVault`
-- `updateHeir`
-- `updateInactivityPeriod`
-- `updateGracePeriod`
-- `checkIn`
-- `depositETH`
-- `depositETHFor`
-- `withdrawETH`
-- `depositToken`
-- `withdrawToken`
-- `claimInheritance`
-- `claimETH`
-- `claimToken`
-- `disableVault`
-- state helper views
-
-## Protocol Posture
-
-Vestige is intentionally narrow in scope. It aims to be:
-
-- legible to auditors
-- predictable for frontends
-- robust under long-term inactivity assumptions
-- conservative in gas-sensitive execution paths
-
-Its current design is a foundation for inheritance, not a generalized estate management framework.
+keep the protocol weird, focused, and unmistakably “42”.

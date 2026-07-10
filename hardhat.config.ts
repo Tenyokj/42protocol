@@ -27,22 +27,22 @@ const deployerKey = normalizePrivateKey(process.env.DEPLOYER_KEY);
 
 const networks: NonNullable<HardhatUserConfig["networks"]> = {
   hardhat: {
-    type: "edr-simulated", // <-- for the built-in Hardhat network
+    type: "edr-simulated",
     chainId: 31337,
     initialBaseFeePerGas: 0,
   },
   localhost: {
-    type: "http", // for a local node via RPC
+    type: "http",
     url: process.env.LOCAL_RPC_URL ?? "http://127.0.0.1:8545",
     chainId: 31337,
   },
 };
 
-if (process.env.ARC_TESTNET_RPC_URL) {
-  networks.arcTestnet = {
+if (process.env.BASE_SEPOLIA_RPC_URL) {
+  networks.baseSepolia = {
     type: "http",
-    url: process.env.ARC_TESTNET_RPC_URL,
-    chainId: 5042002,
+    url: process.env.BASE_SEPOLIA_RPC_URL,
+    chainId: 84532,
     accounts: deployerKey ? [deployerKey] : [],
   };
 }
@@ -61,10 +61,10 @@ const config: HardhatUserConfig = {
   },
   networks,
   verify: {
-    etherscan: process.env.ETHERSCAN_API_KEY
+    etherscan: process.env.BASESCAN_API_KEY
       ? {
           enabled: true,
-          apiKey: process.env.ETHERSCAN_API_KEY,
+          apiKey: process.env.BASESCAN_API_KEY,
         }
       : {
           enabled: false,

@@ -1,7 +1,7 @@
 {
-  "name": "vestige",
+  "name": "42-protocol",
   "version": "1.0.0",
-  "description": "Vestige: Arc Testnet and Circle-native USDC-first inheritance protocol.",
+  "description": "42 Protocol: ask Deep Thought any question and mint the answer as a fully on-chain NFT.",
   "type": "module",
   "scripts": {
     "test": "hardhat test",
@@ -9,7 +9,8 @@
     "coverage": "hardhat test --coverage",
     "deploy": "hardhat run scripts/deploy.ts",
     "deploy:localhost": "hardhat run --network localhost scripts/deploy.ts",
-    "deploy:arc": "hardhat run --network arcTestnet scripts/deploy.ts"
+    "deploy:base-sepolia": "hardhat run --network baseSepolia scripts/deploy.ts",
+    "verify:base-sepolia": "hardhat verify --network baseSepolia"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "^4.0.3",

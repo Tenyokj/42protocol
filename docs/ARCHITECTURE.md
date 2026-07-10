@@ -1,178 +1,365 @@
-# Vestige Architecture
+# Architecture
+
+## Table Of Contents
+
+1. [Purpose](#purpose)
+2. [Why The Protocol Is Split Into Four Contracts](#why-the-protocol-is-split-into-four-contracts)
+3. [High-Level System Diagram](#high-level-system-diagram)
+4. [Responsibility By Contract](#responsibility-by-contract)
+5. [Primary Data Flow](#primary-data-flow)
+6. [Question Lifecycle](#question-lifecycle)
+7. [NFT Lifecycle](#nft-lifecycle)
+8. [Seed And Determinism](#seed-and-determinism)
+9. [Rendering Pipeline](#rendering-pipeline)
+10. [Storage Design](#storage-design)
+11. [Why This Architecture Is Good](#why-this-architecture-is-good)
+12. [Known Tradeoffs](#known-tradeoffs)
 
-## Overview
+## Purpose
 
-Vestige is an immutable inheritance protocol currently profiled for Arc Testnet and Circle-native USDC-first asset flows. The system is intentionally compact: one core vault contract, deterministic state transitions, explicit accounting, and bounded claim execution.
+42 Protocol is not just an ERC-721 contract with a random image attached.
 
-The current implementation is centered on:
+It is a small protocol made of four layers:
 
-- `contracts/InheritanceVault.sol`
+- user interaction and payment
+- answer generation and storage
+- NFT ownership
+- visual and metadata rendering
 
-This architecture favors auditability and operational predictability over feature breadth.
+The architecture matters because each of those concerns has different requirements:
 
-## System Model
+- payment logic should stay simple and auditable
+- NFT logic should stay ERC-721 focused
+- metadata logic should stay formatting-focused
+- SVG generation should stay pure and isolated
 
-Vestige models inheritance as a vault lifecycle attached to a wallet owner. Each owner may maintain a single vault at any moment. The vault holds configuration, liveness metadata, and escrow balances.
+Splitting those concerns keeps the code easier to understand and easier to test.
 
-Core storage surfaces:
+## Why The Protocol Is Split Into Four Contracts
 
-- `vaults`
-  Stores vault ownership, heir, inactivity and grace windows, latest check-in, and claim activation status.
-- `ethBalances`
-  Tracks the chain-native asset escrowed for each owner when the deployment uses it.
-- `tokenBalances`
-  Tracks ERC20 escrowed for each owner and token.
-- `activeTokenCounts`
-  Tracks how many ERC20 contracts still have non-zero balances for each owner.
-- tracked token metadata
-  Supports frontend discovery and historical vault lifecycle bookkeeping without being part of critical claim execution.
+If all logic lived inside one contract, the result would quickly become difficult to maintain:
 
-## Vault Model
+- pricing logic mixed with rendering logic
+- answer generation mixed with Base64 metadata assembly
+- ERC-721 ownership mixed with XML escaping
+- question storage mixed with visual themes
 
-Each vault contains:
+Instead, the system is separated like this:
 
-- owner
-- heir
-- inactivity period
-- grace period
-- last check-in timestamp
-- existence flag
-- inheritance activation flag
+- `DeepThought`
+  Protocol state, payments, answer generation, free-question mechanic, initialization.
+- `FortyTwoNFT`
+  Ownership and `tokenURI`.
+- `MetadataRenderer`
+  JSON assembly and trait generation.
+- `SVGRenderer`
+  Pure SVG image generation.
 
-The contract allows only one vault per owner at a time. A vault may be disabled and recreated once it is empty.
+This is a good tradeoff because it avoids a giant monolith without over-fragmenting the system into too many contracts.
 
-## Finite State Machine
+## High-Level System Diagram
 
-Vestige uses a four-state vault lifecycle:
+```text
+User
+  |
+  | ask(question) + 0.042 ETH
+  v
+DeepThought
+  |
+  | mintForQuestion(...)
+  v
+FortyTwoNFT
+  |
+  | generateTokenURI(...)
+  v
+MetadataRenderer
+  |
+  | generateSVG(...)
+  v
+SVGRenderer
+```
 
-1. `Active`
-   `block.timestamp <= lastCheckIn + inactivityPeriod`
-2. `GracePeriod`
-   `block.timestamp > lastCheckIn + inactivityPeriod`
-   and
-   `block.timestamp <= lastCheckIn + inactivityPeriod + gracePeriod`
-3. `Claimable`
-   `block.timestamp > lastCheckIn + inactivityPeriod + gracePeriod`
-   and inheritance has not yet been activated
-4. `Claimed`
-   The heir has activated inheritance. The chain-native asset may already be claimed and ERC20 balances may remain until they are drained token-by-token.
+There is one important design rule in this system:
 
-This model keeps frontend state derivation straightforward and lets the protocol expose a simple logical lifecycle without background jobs or scheduled execution.
+`DeepThought` is the source of truth for question records.
 
-## Native Asset Accounting
+Everything else references it.
 
-The chain-native asset is tracked in `ethBalances[owner]`.
+## Responsibility By Contract
 
-In the Arc Testnet deployment profile used by this repository, Circle-native USDC is the primary protocol asset and is expected to flow through `depositToken()` using Circle’s Arc Testnet USDC contract at `0x3600000000000000000000000000000000000000`. The `ethBalances` mapping remains part of the immutable EVM vault design for generic native-asset support.
+### `DeepThought`
 
-Funding paths:
+This is the protocol core.
 
-- `depositETH()`
-- `depositETHFor(owner)`
-- `receive()`
+It is responsible for:
 
-Owner withdrawals are allowed only while the vault is not claimable. Once inheritance is activated, native-asset claims move exclusively through heir-side inheritance functions.
+- charging `0.042 ETH`
+- consuming `freeQuestions` credits
+- generating the deterministic seed
+- converting the seed into an answer type
+- storing question data
+- awarding a free future ask on `The Question`
+- minting the NFT through `FortyTwoNFT`
+- exposing read functions for NFT and frontends
 
-## ERC20 Accounting
+This contract should remain the single canonical record for:
 
-ERC20 balances are tracked in `tokenBalances[owner][token]`.
+- who asked
+- what they asked
+- when they asked
+- what answer they got
+- which deterministic seed was used
 
-Deposits use the actual amount received by the contract:
+### `FortyTwoNFT`
 
-1. record `balanceBefore`
-2. execute `safeTransferFrom`
-3. compute `receivedAmount = balanceAfter - balanceBefore`
-4. credit the vault with `receivedAmount`
+This contract is intentionally narrow in scope.
 
-This protects accounting against fee-on-transfer, reflection, and taxed token mechanics where the requested amount differs from the effective amount delivered.
+It is responsible for:
 
-## Why Granular Claims Exist
+- ERC-721 ownership
+- minting one NFT per question
+- mapping `tokenId -> questionId`
+- serving `tokenURI`
 
-Vestige intentionally does not implement “claim all ERC20 balances in one transaction.”
+It does **not** try to generate metadata itself.
 
-Reasons:
+That is important because NFT ownership logic and metadata formatting logic age differently. Splitting them avoids turning `FortyTwoNFT` into an oversized contract.
 
-- unbounded loops create gas-DoS risk
-- a vault with many tokens can become unclaimable if all claims are forced into one path
-- production inheritance flows must remain executable even with large or unusual token inventories
+### `MetadataRenderer`
 
-Instead:
+This contract takes protocol data and formats it into ERC-721 metadata JSON.
 
-- the chain-native asset can be claimed directly if present
-- ERC20 balances are claimed one token at a time with `claimToken(owner, token, receiver)`
+It is responsible for:
 
-This keeps each claim bounded and operationally predictable.
+- producing a `data:application/json;base64,...` token URI
+- deriving rarity text from answer type
+- including protocol traits
+- embedding the Base64 SVG image
+- escaping JSON-sensitive characters
 
-## Token Discovery Model
+### `SVGRenderer`
 
-Tracked token lists exist for discovery, not execution.
+This contract is pure rendering logic.
 
-Vestige records token addresses in `_trackedTokens[owner]` for the current vault lifecycle so that frontends and indexers can present the asset surface. However, the protocol never depends on iterating this list during critical claim execution.
+It is responsible for:
 
-When a vault is disabled:
+- answer text display
+- background theme selection
+- star generation from deterministic seed
+- answer-specific visual effects
+- XML escaping of user text
 
-- tracked tokens are cleared
-- the epoch counter increments
-- future deposits start a fresh lifecycle
+Keeping it pure is useful because:
 
-This keeps the accounting surface clean without reintroducing unbounded claim loops.
+- it is easy to test
+- it has no state
+- it is reusable
+- it does not affect mint-time storage
 
-## Disable and Cleanup Model
+## Primary Data Flow
 
-A vault can be removed only when:
+### Protocol write path
 
-- `ethBalances[owner] == 0`
-- `activeTokenCounts[owner] == 0`
+The write path starts with a user transaction:
 
-This ensures cleanup is constant-time and does not require iterating over all tracked token addresses.
+1. user calls `DeepThought.ask(question)`
+2. contract checks free credit or ETH payment
+3. contract derives seed
+4. contract maps seed to `AnswerType`
+5. contract stores question record
+6. contract optionally awards a free future ask
+7. contract mints NFT through `FortyTwoNFT`
 
-Before inheritance activation:
+### NFT read path
 
-- only the owner may disable an empty vault
+The read path starts with a wallet, marketplace, or frontend:
 
-After inheritance activation:
+1. `tokenURI(tokenId)` is called on `FortyTwoNFT`
+2. `FortyTwoNFT` loads question data from `DeepThought`
+3. `FortyTwoNFT` asks `MetadataRenderer` to build metadata
+4. `MetadataRenderer` asks `SVGRenderer` to build the image
+5. full on-chain JSON is returned
 
-- the owner or heir may perform cleanup once assets are fully drained
+## Question Lifecycle
 
-## Pause Model
+### 1. Ask phase
 
-Vestige includes a limited emergency pause.
+The user submits a string question.
 
-Purpose:
+The protocol then decides whether the ask is:
 
-- contain newly discovered operational issues
-- halt state-changing flows while an incident is assessed
+- paid, or
+- free because of a previous rare reward
 
-Non-purpose:
+### 2. Seed phase
 
-- administrator access to user funds
-- asset migration
-- upgrade orchestration
+The contract creates one deterministic seed using:
 
-Pause is an operational safety control, not a custodial override.
+- caller address
+- block number
+- block timestamp
+- `block.prevrandao`
+- question id
 
-## Why Vestige Is Not Upgradeable
+That seed is stored permanently and reused later.
 
-Vestige is designed as an immutable protocol because inheritance systems depend on long-lived user expectations.
+This is important because the answer and the NFT art should both derive from the same question event.
 
-Reasons to avoid upgradeability here:
+### 3. Answer phase
 
-- successor rights should not depend on future admin decisions
-- escrow semantics should remain stable over multi-year horizons
-- auditability is improved when the deployed logic is fixed
-- governance and upgrade risk can become a protocol-level trust assumption
+The seed is mapped into one answer branch.
 
-Vestige chooses immutability and explicit versioning over a mutable proxy architecture.
+The answer is then stored as `AnswerType`, not as freeform text.
 
-## Architectural Tradeoffs
+That keeps storage smaller and simplifies renderer logic.
 
-Intentional exclusions in the current version:
+### 4. Mint phase
 
-- no NFT inheritance
-- no multiple heirs
-- no split ratios
-- no social recovery
-- no offchain secret storage
-- no guardian arbitration
+If contracts are initialized, `DeepThought` mints an NFT for the asker.
 
-These exclusions reduce moving parts and keep the current system suitable for audit and deterministic operation.
+The NFT itself does not duplicate all question data in storage. It references `DeepThought`.
+
+## NFT Lifecycle
+
+### Mint
+
+`FortyTwoNFT.mintForQuestion(to, questionId)` is only callable by `DeepThought`.
+
+That prevents arbitrary third parties from minting fake question NFTs.
+
+### Ownership
+
+Ownership is standard ERC-721 behavior via OpenZeppelin.
+
+### Metadata retrieval
+
+When `tokenURI(tokenId)` is called:
+
+- token owner is not needed
+- question id is looked up
+- question data is fetched from `DeepThought`
+- metadata is generated live
+
+This means metadata is not stored redundantly.
+
+## Seed And Determinism
+
+The protocol intentionally stores the seed once.
+
+That solves a common mistake in NFT projects where:
+
+- one random source determines rarity
+- a different random source determines visual layout
+- the two are no longer tied together
+
+Here the same stored seed influences:
+
+- answer rarity
+- star positions
+- some visual details
+- metadata trait `Galaxy Seed`
+
+This makes every NFT feel like a coherent artifact rather than a loose combination of unrelated values.
+
+## Rendering Pipeline
+
+### SVG rendering
+
+`SVGRenderer` receives:
+
+- `question`
+- `answerType`
+- `seed`
+
+From those inputs it builds:
+
+- theme color
+- background gradient
+- deterministic stars
+- rare answer decorations
+- structured text layout
+
+### Metadata rendering
+
+`MetadataRenderer` receives:
+
+- `tokenId`
+- `questionId`
+- `question`
+- `timestamp`
+- `blockNumber`
+- `answerType`
+- `seed`
+
+It converts that into:
+
+- `name`
+- `description`
+- `attributes`
+- `image`
+
+Then the whole JSON object is Base64-encoded.
+
+## Storage Design
+
+### In `DeepThought`
+
+Question records contain:
+
+- `asker`
+- `question`
+- `timestamp`
+- `blockNumber`
+- `id`
+- `seed`
+- `answer`
+
+### In `FortyTwoNFT`
+
+NFT storage is intentionally small:
+
+- `nextTokenId`
+- `questionOfToken`
+- `questionMinted`
+
+This is a good design because the protocol avoids storing duplicated strings or duplicated answer metadata in multiple places.
+
+## Why This Architecture Is Good
+
+### Clear ownership of responsibilities
+
+Each contract has a strong identity.
+
+### Better testability
+
+Renderers can be tested independently from payment logic.
+
+### Lower cognitive load
+
+A developer reading `DeepThought` does not need to parse full SVG logic at the same time.
+
+### Better long-term extensibility
+
+Future upgrades or V2 ideas can replace frontend or rendering strategies without rewriting the entire protocol concept.
+
+## Known Tradeoffs
+
+### More deployment steps
+
+Four contracts are more operationally involved than one.
+
+### More cross-contract reads
+
+`tokenURI` pulls data across contracts, which is fine for view calls but means the architecture is more compositional than minimal.
+
+### Not cryptographically secure randomness
+
+This system is good for themed rarity and visual variety.
+
+It is not designed for adversarial onchain gambling.
+
+### `foreignObject` compatibility
+
+The current SVG layout is visually stronger, but some NFT platforms may have inconsistent rendering support.
+
+That is a UX tradeoff, not a protocol-level issue.

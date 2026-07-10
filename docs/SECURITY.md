@@ -1,207 +1,148 @@
-# Vestige Security
+# Security
 
-## Security Posture
+## Table Of Contents
 
-Vestige is designed for long-lived asset escrow under succession constraints. That means its security model must account not only for theft, but also for lock-up risk, gas griefing, unexpected token behavior, and ambiguous lifecycle transitions.
-
-The protocol emphasizes bounded execution, immutable behavior, and explicit state transitions.
+1. [Threat Model](#threat-model)
+2. [What The Protocol Does Not Try To Be](#what-the-protocol-does-not-try-to-be)
+3. [Ownership And Administration](#ownership-and-administration)
+4. [Initialization Safety](#initialization-safety)
+5. [Payment Handling](#payment-handling)
+6. [Mint Flow Safety](#mint-flow-safety)
+7. [Randomness Limitations](#randomness-limitations)
+8. [Renderer Considerations](#renderer-considerations)
+9. [Reentrancy Discussion](#reentrancy-discussion)
+10. [Testing Status](#testing-status)
+11. [Recommended Next Steps](#recommended-next-steps)
 
 ## Threat Model
 
-Vestige primarily defends against:
+42 Protocol is a lightweight onchain collectible protocol.
 
-- unauthorized inheritance claims
-- owner-side withdrawals after claimability
-- gas-DoS caused by unbounded token iteration
-- accounting mismatches from fee-on-transfer ERC20 tokens
-- reentrancy during asset withdrawal or claim execution
-- malformed or empty cleanup flows
+It is not:
 
-Vestige does not attempt to solve:
+- a lending protocol
+- a custody system
+- a vault protocol
+- a gambling protocol with fairness guarantees
 
-- offchain legal disputes over heir legitimacy
-- key compromise before claimability
-- malicious token semantics beyond what `SafeERC20` and bounded accounting can reasonably tolerate
-- social recovery or guardian arbitration
+That matters because the security expectations should match the actual product.
 
-## Gas Abuse Resistance
+## What The Protocol Does Not Try To Be
 
-### Why Unbounded Claim Loops Were Removed
+The answer generation is themed and deterministic.
 
-A common failure mode in inheritance vaults is forcing all deposited tokens to be transferred in one “claim everything” transaction.
+It is **not** cryptographically secure randomness.
 
-That pattern is dangerous because:
+No part of the project should be marketed as:
 
-- token counts can grow large
-- transfer costs vary across ERC20 implementations
-- a single transaction can become unexecutable
+- provably fair randomness
+- secure lottery mechanics
+- adversarially robust gambling
 
-Vestige avoids this by design.
+## Ownership And Administration
 
-Inheritance claims are split into:
+The deployer becomes the owner of `DeepThought`.
 
-- `claimInheritance(owner)` for inheritance activation plus native-asset claim
-- `claimETH(owner, receiver)` for explicit native-asset payout
-- `claimToken(owner, token, receiver)` for one ERC20 at a time
+Owner powers are intentionally narrow:
 
-This keeps execution bounded and prevents vaults from becoming unclaimable solely due to token count growth.
+- initialize linked contract addresses once
+- withdraw accumulated ETH
 
-### O(1) Empty Vault Checks
+There is no broad mutable admin configuration surface after initialization.
 
-Cleanup is also designed to avoid unbounded iteration.
+## Initialization Safety
 
-Rather than scanning tracked token arrays, Vestige maintains:
+`setContracts(...)` is one-time only.
 
-- `activeTokenCounts[owner]`
+This is important because it prevents the owner from later swapping:
 
-This allows `disableVault` to determine whether a vault is empty in constant time.
+- NFT contract
+- SVG renderer
 
-## Fee-On-Transfer Handling
+That reduces governance risk and makes the deployed system more predictable.
 
-Some ERC20 tokens do not transfer the full requested amount.
+## Payment Handling
 
-Examples:
+Payments are straightforward:
 
-- taxed tokens
-- reflection tokens
-- burn-on-transfer tokens
+- user pays `0.042 ETH`, or
+- uses a free-question credit
 
-Vestige deposits account for this by crediting the actual amount received:
+The contract does not keep per-user ETH balances.
 
-1. capture pre-transfer contract balance
-2. execute `safeTransferFrom`
-3. measure post-transfer contract balance
-4. credit only the difference
+That is good because it removes a large class of accounting bugs.
 
-This prevents accounting drift between protocol state and actual token balances.
+## Mint Flow Safety
 
-## Reentrancy Protection
+The mint flow writes question state before calling the NFT contract.
 
-Vestige protects asset-exit paths with `ReentrancyGuard`.
+That is the correct order because it reduces inconsistency risk if an external call fails.
 
-Protected flows include:
+The NFT mint itself is restricted to `onlyDeepThought`.
 
-- `withdrawETH`
-- `withdrawToken`
-- `claimInheritance`
-- `claimETH`
-- `claimToken`
+## Randomness Limitations
 
-In addition, the contract follows checks-effects-interactions discipline:
+Seed derivation uses:
 
-- validate conditions
-- update internal balances and flags
-- perform external token or native-asset transfer
+- `msg.sender`
+- `block.number`
+- `block.timestamp`
+- `block.prevrandao`
+- question id
 
-This reduces exposure to callback-based reentrancy patterns.
+This is acceptable for:
 
-## Authorization Model
+- variety
+- rarity flavor
+- SVG differentiation
 
-Owner-only flows:
+This is not sufficient for adversarially secure randomness.
 
-- configuration updates
-- owner withdrawals
-- owner check-ins
-- owner-side vault cleanup before claim activation
+## Renderer Considerations
 
-Heir-only flows:
+SVG and metadata generation happen through view calls.
 
-- inheritance activation
-- chain-native asset claim
-- ERC20 token claim
-- claimed-vault cleanup after balances are drained
+That is good because complex rendering logic does not increase storage writes during minting.
 
-The protocol explicitly blocks owner-side mutation once the vault becomes claimable.
+The main remaining concern is ecosystem compatibility, not protocol safety:
 
-## Pause Controls
+- some platforms may behave differently with `foreignObject`
 
-Vestige includes a limited emergency pause controlled by the contract owner.
+## Reentrancy Discussion
 
-Purpose:
+Current reentrancy risk is limited because:
 
-- halt state-changing operations if an operational issue is identified
-- provide time for public incident communication and containment
+- there is no user balance withdrawal logic
+- there is no partial balance accounting
+- state is written before mint call
+- withdraw is owner-only
 
-Limits:
+This does not mean “reentrancy never matters”.
 
-- pause does not grant withdrawal rights to the owner
-- pause does not enable upgrades
-- pause does not change escrow ownership semantics
+It means `ReentrancyGuard` is not a first-priority improvement for the current design.
 
-This is a containment control, not a custodial override.
+## Testing Status
 
-## Immutable Deployment Rationale
+The current test suite covers:
 
-Vestige intentionally avoids upgradeability.
+- initialization
+- owner checks
+- paid ask flow
+- free-question flow
+- NFT minting
+- tokenURI
+- renderers
+- withdrawal
+- answer mapping
 
-Why this matters for security:
+Coverage is currently above 95%.
 
-- users can reason about a fixed inheritance surface
-- successors are not exposed to future governance logic changes
-- proxy admin or implementation compromise risk is eliminated
-- audits remain tied to the deployed bytecode
+## Recommended Next Steps
 
-The tradeoff is that fixes require explicit versioned redeployment rather than upgrades.
+Before public launch beyond testnet:
 
-## Edge Cases
-
-### Claimable Freeze
-
-Once a vault becomes claimable:
-
-- owner cannot withdraw
-- owner cannot update heir
-- owner cannot update periods
-- owner cannot deposit new balances
-- owner cannot check in
-
-This prevents post-expiry race conditions where the owner could mutate state after the heir’s rights have matured.
-
-### Smart Contract Heirs
-
-An heir may be a smart contract or multisig. Direct native-asset delivery to that address may fail if the recipient rejects transfers.
-
-Vestige supports:
-
-- `claimETH(owner, receiver)`
-
-This allows the heir to redirect the native asset to a compatible receiver while preserving authorization.
-
-### Claimed but Not Fully Drained
-
-After inheritance activation, the vault is in `Claimed` state even if some ERC20 balances remain.
-
-This is intentional:
-
-- activation irreversibly transfers succession authority to the heir
-- token draining can continue over multiple bounded transactions
-
-### Third-Party Native-Asset Funding
-
-Vestige accepts explicit third-party vault funding via:
-
-- `depositETHFor(owner)`
-
-The bare `receive()` path only credits the sender’s own vault. This avoids ambiguity when the chain-native asset is sent by multisigs, routers, or unrelated external accounts.
-
-### Malicious ERC20 Tokens
-
-`SafeERC20` helps normalize many broken token behaviors, but it does not remove all token-level risk. A token may still:
-
-- revert
-- consume abnormal gas
-- behave unexpectedly around hooks or transfer semantics
-
-Vestige mitigates this operationally through bounded claims and actual-received accounting, but it does not claim universal compatibility with every non-standard token design.
-
-## Audit Focus Areas
-
-An external audit should pay particular attention to:
-
-- state transition correctness
-- heir authorization boundaries
-- post-claim owner freeze conditions
-- cleanup invariants
-- native-asset receiver behavior
-- long-term timestamp assumptions
-- non-standard ERC20 compatibility boundaries
+1. add a dedicated manual deployment checklist
+2. run a full Basescan verification pass
+3. do a final review of rendered output on target marketplaces
+4. consider a small external review or peer audit
+5. document any known compatibility caveats around SVG rendering

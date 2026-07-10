@@ -1,6 +1,6 @@
-**Vertige Compiler Versions**
+**Compiler Versions**
 
-The Auctoris Licensing Authority repository uses a single Solidity compiler version for all contracts:
+This repository uses a single Solidity compiler version for all contracts:
 
 1. `solc 0.8.28`
 
