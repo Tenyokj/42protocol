@@ -7,7 +7,9 @@
 [![Coverage](https://img.shields.io/badge/Coverage-98.03%25%20lines-2ea44f)](#)
 [![License](https://img.shields.io/badge/License-TBD-lightgrey)](#)
 
-![42 Protocol Logo Placeholder](docs/assets/42-logo.png)
+<p align="center">
+  <img src="docs/assets/42-logo.png" alt="42 Protocol Logo" width="1000" />
+</p>
 
 Ask Deep Thought any question for `0.042 ETH`.
 
@@ -260,21 +262,3 @@ See the full guide in [docs/DEPLOYMENT.md](/Users/daniilvolkova/Desktop/hardhat3
 - [docs/PROTOCOL.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/PROTOCOL.md)
 - [docs/SECURITY.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/SECURITY.md)
 - [docs/TESTING.md](/Users/daniilvolkova/Desktop/hardhat3_main/docs/TESTING.md)
-
-## Roadmap
-
-- frontend app with wallet connection
-- public Base Sepolia deployment
-- Basescan verification pass
-- gallery / museum page for asked questions
-- richer rarity balancing
-- achievements and long-term progression
-- optional SVG fallback for marketplaces that dislike `foreignObject`
-
-## Logo
-
-Logo placeholder:
-
-- [docs/assets/logo-placeholder.svg](/Users/daniilvolkova/Desktop/hardhat3_main/docs/assets/logo-placeholder.svg)
-
-Replace it with your final brand asset when ready.
